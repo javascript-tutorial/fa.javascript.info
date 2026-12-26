@@ -1,147 +1,147 @@
 
-# Scripts: async, defer
+# اسکریپت‌ها با `async` و `defer`
 
-In modern websites, scripts are often "heavier" than HTML: their download size is larger, and processing time is also longer.
+در وب‌سایت‌های امروزی، اسکریپت‌ها اغلب از HTML «سنگین‌تر» هستند. هم حجم بیشتری برای دانلود دارند و هم پردازششان زمان بیشتری می‌برد.
 
-When the browser loads HTML and comes across a `<script>...</script>` tag, it can't continue building the DOM. It must execute the script right now. The same happens for external scripts `<script src="..."></script>`: the browser must wait for the script to download, execute the downloaded script, and only then can it process the rest of the page.
+وقتی مرورگر هنگام پردازش HTML به یک تگ معمولی `<script>...</script>` می‌رسد، ساخت DOM را متوقف می‌کند و همان‌جا اسکریپت را اجرا می‌کند. برای اسکریپت خارجی `<script src="..."></script>` هم همین اتفاق می‌افتد، با این تفاوت که مرورگر ابتدا منتظر دانلود اسکریپت می‌ماند، آن را اجرا می‌کند و سپس به پردازش بقیهٔ صفحه برمی‌گردد.
 
-That leads to two important issues:
+این رفتار دو مشکل مهم ایجاد می‌کند.
 
-1. Scripts can't see DOM elements below them, so they can't add handlers etc.
-2. If there's a bulky script at the top of the page, it "blocks the page". Users can't see the page content till it downloads and runs:
+1. اسکریپت به عناصر DOM که در HTML بعد از آن می‌آیند دسترسی ندارد، چون هنوز ساخته نشده‌اند. برای مثال، نمی‌تواند برای رویدادهای آن‌ها تابعی ثبت کند.
+2. اگر اسکریپت حجیمی بالای صفحه باشد، نمایش محتوای بعد از آن تا پایان دانلود و اجرای اسکریپت عقب می‌افتد. در مثال زیر ببینید بند دوم چه زمانی ظاهر می‌شود.
 
 ```html run height=100
-<p>...content before script...</p>
+<p>…متن پیش از اسکریپت…</p>
 
 <script src="https://javascript.info/article/script-async-defer/long.js?speed=1"></script>
 
-<!-- This isn't visible until the script loads -->
-<p>...content after script...</p>
+<!-- این بخش پس از بارگذاری اسکریپت دیده می‌شود -->
+<p>…متن پس از اسکریپت…</p>
 ```
 
-There are some workarounds to that. For instance, we can put a script at the bottom of the page. Then it can see elements above it, and it doesn't block the page content from showing:
+یکی از راه‌ها این است که تگ اسکریپت را در انتهای صفحه بگذاریم. در این صورت اسکریپت به عناصر پیش از خودش دسترسی دارد و مانع نمایش آن‌ها نمی‌شود.
 
 ```html
 <body>
-  ...all content is above the script...
+  …تمام محتوا پیش از اسکریپت قرار دارد…
 
   <script src="https://javascript.info/article/script-async-defer/long.js?speed=1"></script>
 </body>
 ```
 
-But this solution is far from perfect. For example, the browser notices the script (and can start downloading it) only after it downloaded the full HTML document. For long HTML documents, that may be a noticeable delay.
+این راه هم محدودیت دارد. تگ اسکریپت در انتهای سند است و مرورگر ممکن است تازه پس از دریافت بخش بزرگی از HTML بتواند دانلود آن را شروع کند. در یک سند طولانی، این تأخیر می‌تواند محسوس باشد.
 
-Such things are invisible for people using very fast connections, but many people in the world still have slow internet speeds and use a far-from-perfect mobile internet connection.
+کسی که اتصال خیلی سریعی دارد شاید متوجه این تأخیر نشود، اما بسیاری از کاربران با اینترنت کند یا اتصال موبایل ناپایدار از صفحه بازدید می‌کنند.
 
-Luckily, there are two `<script>` attributes that solve the problem for us: `defer` and `async`.
+دو ویژگی `defer` و `async` در تگ `<script>` به حل این مشکل برای اسکریپت‌های معمولی و خارجی کمک می‌کنند.
 
 ## defer
 
-The `defer` attribute tells the browser not to wait for the script. Instead, the browser will continue to process the HTML, build DOM. The script loads "in the background", and then runs when the DOM is fully built.
+با ویژگی `defer`، مرورگر هنگام دانلود اسکریپت به پردازش HTML و ساختن DOM ادامه می‌دهد. دانلود در پس‌زمینه انجام می‌شود و مرورگر اسکریپت را پس از کامل شدن DOM اجرا می‌کند.
 
-Here's the same example as above, but with `defer`:
+همان مثال قبلی را این بار با `defer` ببینید.
 
 ```html run height=100
-<p>...content before script...</p>
+<p>…متن پیش از اسکریپت…</p>
 
 <script defer src="https://javascript.info/article/script-async-defer/long.js?speed=1"></script>
 
-<!-- visible immediately -->
-<p>...content after script...</p>
+<!-- این بخش بلافاصله دیده می‌شود -->
+<p>…متن پس از اسکریپت…</p>
 ```
 
-In other words:
+`defer` دو اثر دارد.
 
-- Scripts with `defer` never block the page.
-- Scripts with `defer` always execute when the DOM is ready (but before `DOMContentLoaded` event).
+- دانلود اسکریپت دارای `defer` پردازش بقیهٔ صفحه را متوقف نمی‌کند.
+- اسکریپت پس از آماده شدن DOM و پیش از رویداد `DOMContentLoaded` اجرا می‌شود.
 
-The following example demonstrates the second part:
+در مثال زیر می‌توانید ببینید کدام پیام زودتر نمایش داده می‌شود.
 
 ```html run height=100
-<p>...content before scripts...</p>
+<p>…متن پیش از اسکریپت‌ها…</p>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => alert("DOM ready after defer!"));
+  document.addEventListener('DOMContentLoaded', () => alert("اسکریپت به‌تعویق‌افتاده اجرا شد و DOM آماده است!"));
 </script>
 
 <script defer src="https://javascript.info/article/script-async-defer/long.js?speed=1"></script>
 
-<p>...content after scripts...</p>
+<p>…متن پس از اسکریپت‌ها…</p>
 ```
 
-1. The page content shows up immediately.
-2. `DOMContentLoaded` event handler waits for the deferred script. It only triggers when the script is downloaded and executed.
+1. محتوای صفحه بدون انتظار برای دانلود اسکریپت نمایش داده می‌شود.
+2. تابعی که برای `DOMContentLoaded` ثبت کرده‌ایم، تنها پس از پایان دانلود و اجرای اسکریپت دارای `defer` فراخوانی می‌شود.
 
-**Deferred scripts keep their relative order, just like regular scripts.**
+**اسکریپت‌های دارای `defer`، درست مثل اسکریپت‌های معمولی، به همان ترتیبی اجرا می‌شوند که در سند آمده‌اند.**
 
-Let's say, we have two deferred scripts: the `long.js` and then `small.js`:
+فرض کنید دو اسکریپت با `defer` داریم. در سند، `long.js` را پیش از `small.js` گذاشته‌ایم.
 
 ```html
 <script defer src="https://javascript.info/article/script-async-defer/long.js"></script>
 <script defer src="https://javascript.info/article/script-async-defer/small.js"></script>
 ```
 
-Browsers scan the page for scripts and download them in parallel, to improve performance. So in the example above both scripts download in parallel. The `small.js` probably finishes first.
+مرورگر برای افزایش سرعت، تگ‌های اسکریپت را پیدا می‌کند و فایل‌ها را به‌موازات هم دانلود می‌کند. در این مثال احتمالاً دانلود `small.js` زودتر تمام می‌شود.
 
-...But the `defer` attribute, besides telling the browser "not to block", ensures that the relative order is kept. So even though `small.js` loads first, it still waits and runs after `long.js` executes.
+ویژگی `defer` علاوه بر اینکه اجازه می‌دهد پردازش HTML ادامه پیدا کند، ترتیب اجرای اسکریپت‌ها را هم حفظ می‌کند. پس حتی اگر دانلود `small.js` زودتر تمام شود، این اسکریپت منتظر می‌ماند تا `long.js` اجرا شود.
 
-That may be important for cases when we need to load a JavaScript library and then a script that depends on it.
+این ترتیب زمانی اهمیت دارد که ابتدا یک کتابخانهٔ جاوااسکریپت را بارگذاری می‌کنیم و اسکریپت بعدی به آن کتابخانه نیاز دارد.
 
-```smart header="The `defer` attribute is only for external scripts"
-The `defer` attribute is ignored if the `<script>` tag has no `src`.
+```smart header="ویژگی `defer` فقط برای اسکریپت‌های خارجی است"
+اگر تگ `<script>` ویژگی `src` نداشته باشد، مرورگر `defer` را نادیده می‌گیرد.
 ```
 
 ## async
 
-The `async` attribute is somewhat like `defer`. It also makes the script non-blocking. But it has important differences in the behavior.
+ویژگی `async` هم به مرورگر اجازه می‌دهد هنگام دانلود اسکریپت به پردازش HTML ادامه دهد. تفاوت آن با `defer` در زمان و ترتیب اجراست.
 
-The `async` attribute means that a script is completely independent:
+اسکریپت دارای `async` مستقل اجرا می‌شود.
 
-- The browser doesn't block on `async` scripts (like `defer`).
-- Other scripts don't wait for `async` scripts, and `async` scripts don't wait for them.
-- `DOMContentLoaded` and async scripts don't wait for each other:
-    - `DOMContentLoaded` may happen both before an async script (if an async script finishes loading after the page is complete)
-    - ...or after an async script (if an async script is short or was in HTTP-cache)
+- مرورگر، مانند `defer`، هنگام دانلود اسکریپت دارای `async` به خواندن HTML ادامه می‌دهد.
+- اسکریپت‌های دیگر منتظر اسکریپت دارای `async` نمی‌مانند و این اسکریپت هم برای آن‌ها صبر نمی‌کند.
+- میان رویداد `DOMContentLoaded` و اجرای اسکریپت دارای `async` ترتیب تضمین‌شده‌ای وجود ندارد.
+    - اگر دانلود اسکریپت پس از آماده شدن صفحه تمام شود، ممکن است `DOMContentLoaded` پیش از اجرای آن رخ دهد.
+    - اگر اسکریپت کوچک باشد یا از حافظهٔ نهان HTTP خوانده شود، ممکن است پیش از `DOMContentLoaded` اجرا شود.
 
-In other words, `async` scripts load in the background and run when ready. The DOM and other scripts don't wait for them, and they don't wait for anything. A fully independent script that runs when loaded. As simple, as it can get, right?
+به بیان ساده، مرورگر اسکریپت دارای `async` را در پس‌زمینه دانلود می‌کند و به‌محض آماده شدن آن را اجرا می‌کند. لازم نیست ساخت DOM یا اجرای اسکریپت دیگری به پایان رسیده باشد.
 
-Here's an example similar to what we've seen with `defer`: two scripts `long.js` and `small.js`, but now with `async` instead of `defer`.
+مثال `defer` را به یاد بیاورید. این بار همان دو فایل `long.js` و `small.js` را با `async` بارگذاری می‌کنیم.
 
-They don't wait for each other. Whatever loads first (probably `small.js`) -- runs first:
+این دو منتظر یکدیگر نمی‌مانند. هر کدام زودتر آماده شود، زودتر اجرا می‌شود. در این مثال احتمالاً `small.js` اول خواهد بود.
 
 ```html run height=100
-<p>...content before scripts...</p>
+<p>…متن پیش از اسکریپت‌ها…</p>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => alert("DOM ready!"));
+  document.addEventListener('DOMContentLoaded', () => alert("درخت سند آماده است!"));
 </script>
 
 <script async src="https://javascript.info/article/script-async-defer/long.js"></script>
 <script async src="https://javascript.info/article/script-async-defer/small.js"></script>
 
-<p>...content after scripts...</p>
+<p>…متن پس از اسکریپت‌ها…</p>
 ```
 
-- The page content shows up immediately: `async` doesn't block it.
-- `DOMContentLoaded` may happen both before and after `async`, no guarantees here.
-- A smaller script `small.js` goes second, but probably loads before `long.js`, so `small.js` runs first. Although, it might be that `long.js` loads first, if cached, then it runs first. In other words, async scripts run in the "load-first" order.
+- محتوا بدون انتظار برای دانلود اسکریپت‌های دارای `async` نمایش داده می‌شود.
+- رویداد `DOMContentLoaded` ممکن است پیش یا پس از اجرای این اسکریپت‌ها رخ دهد.
+- با اینکه `small.js` در سند دوم است، حجم کمتری دارد و احتمالاً زودتر دانلود و اجرا می‌شود. اگر `long.js` از قبل در حافظهٔ نهان باشد، ممکن است آن فایل جلو بیفتد. ترتیب اجرا به این بستگی دارد که کدام فایل زودتر آماده شود.
 
-Async scripts are great when we integrate an independent third-party script into the page: counters, ads and so on, as they don't depend on our scripts, and our scripts shouldn't wait for them:
+برای یک اسکریپت مستقلِ شخص ثالث، مانند شمارندهٔ بازدید یا تبلیغات، `async` انتخاب مناسبی است. چنین اسکریپتی به کد ما وابسته نیست و اسکریپت‌های ما هم نباید منتظر آن بمانند.
 
 ```html
-<!-- Google Analytics is usually added like this -->
+<!-- گوگل آنالیتیکس را معمولاً به این شکل اضافه می‌کنند -->
 <script async src="https://google-analytics.com/analytics.js"></script>
 ```
 
-```smart header="The `async` attribute is only for external scripts"
-Just like `defer`, the `async` attribute is ignored if the `<script>` tag has no `src`.
+```smart header="ویژگی `async` فقط برای اسکریپت‌های خارجی است"
+در اسکریپت‌های معمولی، اگر تگ `<script>` ویژگی `src` نداشته باشد، مرورگر `async` را هم مثل `defer` نادیده می‌گیرد.
 ```
 
-## Dynamic scripts
+## اسکریپت‌های پویا
 
-There's one more important way of adding a script to the page.
+راه دیگری هم برای افزودن اسکریپت به صفحه وجود دارد.
 
-We can create a script and append it to the document dynamically using JavaScript:
+با جاوااسکریپت می‌توانیم یک عنصر `script` بسازیم و آن را هنگام اجرای برنامه به سند اضافه کنیم.
 
 ```js run
 let script = document.createElement('script');
@@ -149,19 +149,19 @@ script.src = "/article/script-async-defer/long.js";
 document.body.append(script); // (*)
 ```
 
-The script starts loading as soon as it's appended to the document `(*)`.
+به‌محض اینکه عنصر در خط `(*)` به سند اضافه می‌شود، مرورگر دانلود اسکریپت را آغاز می‌کند.
 
-**Dynamic scripts behave as "async" by default.**
+**اسکریپت‌های پویایی که به این شکل اضافه می‌شوند، به‌طور پیش‌فرض مانند `async` رفتار می‌کنند.**
 
-That is:
-- They don't wait for anything, nothing waits for them.
-- The script that loads first -- runs first ("load-first" order).
+دو نکته دربارهٔ زمان اجرای این اسکریپت‌ها اهمیت دارد.
+- مستقل از یکدیگر اجرا می‌شوند و منتظر آماده شدن اسکریپت دیگری نمی‌مانند.
+- هر اسکریپتی که زودتر آماده شود، زودتر اجرا می‌شود.
 
-This can be changed if we explicitly set `script.async=false`. Then scripts will be executed in the document order, just like `defer`.
+اگر `script.async=false` را صریحاً تنظیم کنیم، این رفتار تغییر می‌کند. مرورگر اسکریپت‌ها را به ترتیب افزوده شدن به سند اجرا می‌کند. از این نظر رفتارش مانند `defer` است.
 
-In this example, `loadScript(src)` function adds a script and also sets `async` to `false`.
+در مثال زیر، تابع `loadScript(src)` علاوه بر افزودن اسکریپت، مقدار `async` آن را روی `false` می‌گذارد.
 
-So `long.js` always runs first (as it's added first):
+در نتیجه `long.js` که اول به سند اضافه شده، همیشه اول اجرا می‌شود.
 
 ```js run
 function loadScript(src) {
@@ -171,35 +171,35 @@ function loadScript(src) {
   document.body.append(script);
 }
 
-// long.js runs first because of async=false
+// به‌دلیل تنظیم async=false، ابتدا long.js اجرا می‌شود
 loadScript("/article/script-async-defer/long.js");
 loadScript("/article/script-async-defer/small.js");
 ```
 
-Without `script.async=false`, scripts would execute in default, load-first order (the `small.js` probably first).
+بدون `script.async=false` ترتیب پیش‌فرض برقرار است و هر اسکریپتی که زودتر آماده شود، زودتر اجرا می‌شود. در این مثال احتمالاً `small.js` اول خواهد بود.
 
-Again, as with the `defer`, the order matters if we'd like to load a library and then another script that depends on it.
+همانند `defer`، وقتی اسکریپتی به یک کتابخانه وابسته است، باید کتابخانه پیش از آن اسکریپت اجرا شود.
 
 
-## Summary
+## خلاصه
 
-Both `async` and `defer` have one common thing: downloading of such scripts doesn't block page rendering. So the user can read page content and get acquainted with the page immediately.
+`async` و `defer` هر دو اجازه می‌دهند دانلود اسکریپت هم‌زمان با پردازش HTML ادامه پیدا کند. کاربر می‌تواند در همین مدت محتوای صفحه را ببیند و بخواند.
 
-But there are also essential differences between them:
+تفاوت اصلی آن‌ها را می‌توان از نظر ترتیب اجرا و زمان رخ دادن `DOMContentLoaded` مقایسه کرد.
 
-|         | Order | `DOMContentLoaded` |
+| ویژگی | ترتیب اجرا | `DOMContentLoaded` |
 |---------|---------|---------|
-| `async` | *Load-first order*. Their document order doesn't matter -- which loads first runs first |  Irrelevant. May load and execute while the document has not yet been fully downloaded. That happens if scripts are small or cached, and the document is long enough. |
-| `defer` | *Document order* (as they go in the document). |  Execute after the document is loaded and parsed (they wait if needed), right before `DOMContentLoaded`. |
+| `async` | *به ترتیب آماده شدن*. جای تگ‌ها در سند ترتیب اجرا را تعیین نمی‌کند. | ترتیب ثابتی ندارد. اگر سند طولانی باشد و اسکریپت کوچک باشد یا از حافظهٔ نهان خوانده شود، ممکن است پیش از پایان پردازش سند اجرا شود. |
+| `defer` | *به ترتیب سند*، یعنی همان ترتیبی که تگ‌ها در HTML آمده‌اند. | پس از پایان پردازش HTML و پیش از `DOMContentLoaded` اجرا می‌شود. اگر دانلود تمام نشده باشد، رویداد منتظر می‌ماند. |
 
-In practice, `defer` is used for scripts that need the whole DOM and/or their relative execution order is important.
+در عمل، وقتی اسکریپت به کل DOM نیاز دارد یا ترتیب اجرای آن نسبت به اسکریپت‌های دیگر مهم است، از `defer` استفاده می‌کنیم.
 
-And  `async` is used for independent scripts, like counters or ads. And their relative execution order does not matter.
+برای اسکریپت‌های مستقلی مانند شمارندهٔ بازدید یا تبلیغات که ترتیب اجرای آن‌ها اهمیتی ندارد، `async` مناسب است.
 
-```warn header="Page without scripts should be usable"
-Please note: if you're using `defer` or `async`, then user will see the page *before* the script loads.
+```warn header="صفحه باید پیش از اجرای اسکریپت‌ها هم قابل استفاده باشد"
+به خاطر داشته باشید که با `defer` یا `async`، کاربر ممکن است صفحه را *پیش از* بارگذاری اسکریپت ببیند.
 
-In such case, some graphical components are probably not initialized yet.
+در آن لحظه شاید برخی از اجزای رابط کاربری هنوز آمادهٔ کار نباشند.
 
-Don't forget to put "loading" indication and disable buttons that aren't functional yet. Let the user clearly see what he can do on the page, and what's still getting ready.
+برای اجزایی که هنوز آماده نیستند، وضعیت «در حال بارگذاری» را نشان دهید و دکمه‌هایی را که هنوز کار نمی‌کنند غیرفعال کنید. به این ترتیب کاربر می‌داند کدام بخش‌ها آمادهٔ استفاده‌اند و کدام بخش‌ها هنوز در حال آماده شدن هستند.
 ```
