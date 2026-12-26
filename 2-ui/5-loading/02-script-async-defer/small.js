@@ -1,3 +1,3 @@
 // ...small js...
 
-alert("Small script loaded");
+alert("اسکریپت کوچک بارگذاری شد");
